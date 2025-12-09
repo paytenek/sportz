@@ -1,0 +1,622 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Goalkeeper Reaction Test</title>
+<style>
+  :root{
+    --bg:#eef6ff;
+    --card:#ffffff;
+    --accent:#0d6efd;
+    --accent-dark:#0a58ca;
+    --muted:#6b7280;
+    --success:#0a6b37;
+    --danger:#a82323;
+    --radius:12px;
+    font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:#0f172a;
+    display:flex;
+    align-items:flex-start;
+    justify-content:center;
+    padding:28px;
+  }
+
+  .wrap{
+    width:940px;
+    max-width:calc(100% - 40px);
+  }
+
+  .card{
+    background:var(--card);
+    padding:16px;
+    border-radius:var(--radius);
+    box-shadow:0 8px 24px rgba(15,23,42,0.06);
+    margin-bottom:16px;
+  }
+
+  header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+  header h1{margin:0;color:var(--accent);font-size:1.2rem}
+  header p{margin:0;color:var(--muted)}
+
+  .game-area{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}
+  .pitch {
+    position:relative;
+    width:600px;
+    max-width:100%;
+    height:360px;
+    border-radius:10px;
+    background: linear-gradient(180deg,#f8fcff,#ffffff);
+    overflow:hidden;
+    border:1px solid #e6f1ff;
+  }
+
+  /* goal line */
+  .goal-line {
+    position:absolute;
+    left:0; right:0;
+    top:40px;
+    height:6px;
+    background:linear-gradient(90deg,#e6f1ff,#fff);
+    box-shadow:0 1px 0 rgba(0,0,0,0.04) inset;
+  }
+
+  /* goalkeeper glove (movable) */
+  .glove {
+    position:absolute;
+    bottom:48px;
+    left:50%;
+    transform:translateX(-50%);
+    width:110px;
+    height:110px;
+    border-radius:18px;
+    background:linear-gradient(180deg,#fefefe,#f0f6ff);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    box-shadow:0 8px 20px rgba(15,23,42,0.12);
+    transition: left 180ms cubic-bezier(.2,.9,.3,1);
+    touch-action:none;
+  }
+
+  .glove .hand {
+    width:70px;height:70px;border-radius:12px;background:linear-gradient(180deg,#0d6efd,#0a58ca);display:block;
+    box-shadow:0 6px 12px rgba(13,110,253,0.18);
+  }
+
+  /* ball */
+  .ball {
+    position:absolute;
+    width:26px;height:26px;border-radius:50%;
+    background: radial-gradient(circle at 30% 30%, #fff,#ffe3b3 30%), linear-gradient(180deg,#ffbb33,#d97a00);
+    border:2px solid rgba(0,0,0,0.12);
+    box-shadow:0 6px 14px rgba(0,0,0,0.16);
+    left:50%;
+    transform:translateX(-50%);
+    top:64px;
+  }
+
+  /* shot line (visual) */
+  .shot-line {
+    position:absolute;
+    height:2px;
+    background:rgba(13,110,253,0.15);
+    top:100px;
+    border-radius:2px;
+    transform-origin:left center;
+  }
+
+  /* controls */
+  .controls {
+    width:320px;
+    min-width:260px;
+    flex:0 0 320px;
+  }
+
+  .controls h3{margin-top:0}
+  .row{margin-bottom:10px}
+  label{display:block;font-size:0.95rem;color:var(--muted);margin-bottom:6px}
+  .muted{color:var(--muted)}
+  .btn{display:inline-block;padding:10px 12px;border-radius:10px;border:none;background:var(--accent);color:#fff;font-weight:700;cursor:pointer;width:100%}
+  .btn.secondary{background:transparent;color:var(--accent-dark);border:1px solid rgba(13,110,253,0.12);margin-top:8px}
+  .small-btn{display:inline-block;padding:8px 10px;border-radius:8px;border:1px solid rgba(15,23,42,0.06);background:#fff;margin-right:8px;cursor:pointer}
+
+  .stat-row{display:flex;gap:8px;margin-top:12px}
+  .stat{flex:1;background:#f8fafc;padding:10px;border-radius:8px;text-align:center}
+  .num{font-weight:800;color:var(--accent-dark);font-size:1.25rem}
+
+  .message{margin-top:10px;padding:10px;border-radius:8px;font-weight:700;text-align:center}
+  .message.good{background:#e8fff1;color:var(--success);border:1px solid #c9f0d8}
+  .message.bad{background:#fff0f0;color:var(--danger);border:1px solid #ffd6d6}
+  .message.info{background:#f0f7ff;color:var(--accent-dark);border:1px solid #d7e9ff}
+
+  /* touch buttons */
+  .touch-controls{display:flex;gap:8px;margin-top:8px}
+  .touch-btn{flex:1;padding:10px;border-radius:8px;border:1px solid rgba(15,23,42,0.06);background:#fff;font-weight:700;cursor:pointer}
+
+  .footer-note{font-size:0.9rem;color:var(--muted);margin-top:8px}
+
+  @media (max-width:920px){
+    .controls{width:100%;flex:auto}
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <header>
+        <div>
+          <h1>Goalkeeper Reaction Test</h1>
+          <p class="muted">Move the glove to save randomly aimed shots before they cross the goal line. Uses keyboard or touch.</p>
+        </div>
+        <div class="muted">Speed increases as you save more — test your reflexes!</div>
+      </header>
+
+      <div class="game-area">
+        <section class="pitch" id="pitch" aria-label="Soccer pitch">
+          <div class="goal-line" id="goalline" aria-hidden="true"></div>
+
+          <!-- moving glove -->
+          <div class="glove" id="glove" role="button" aria-label="Goalkeeper glove" tabindex="0">
+            <span class="hand" aria-hidden="true"></span>
+          </div>
+
+          <!-- ball will be cloned and animated -->
+          <div id="ballTemplate" class="ball" style="display:none" aria-hidden="true"></div>
+
+          <!-- shot line visual -->
+          <div id="shotLine" class="shot-line" style="display:none"></div>
+        </section>
+
+        <aside class="controls">
+          <div class="card" style="padding:12px">
+            <h3>Controls</h3>
+
+            <div class="row">
+              <label>Input</label>
+              <div style="display:flex;gap:8px">
+                <button id="leftBtn" class="small-btn" aria-label="Move left">◀ Left</button>
+                <button id="centerBtn" class="small-btn" aria-label="Move center">• Center</button>
+                <button id="rightBtn" class="small-btn" aria-label="Move right">Right ▶</button>
+              </div>
+              <div class="touch-controls" style="margin-top:10px">
+                <button id="touchLeft" class="touch-btn" aria-label="Touch left">Left</button>
+                <button id="touchRight" class="touch-btn" aria-label="Touch right">Right</button>
+              </div>
+            </div>
+
+            <div class="row">
+              <label for="reactionTime">Reaction Window (ms) — Lower = harder <span id="rtVal" class="muted">900</span></label>
+              <input id="reactionTime" type="range" min="350" max="1400" value="900">
+              <div class="muted" style="margin-top:6px">You must move the glove into the shot zone before the shot crosses the goal line.</div>
+            </div>
+
+            <div class="row">
+              <label>Sound</label>
+              <div style="display:flex;gap:8px">
+                <button id="soundToggle" class="small-btn">Toggle Sound</button>
+                <button id="newShot" class="small-btn">New Shot</button>
+              </div>
+            </div>
+
+            <div class="stat-row">
+              <div class="stat"><div class="muted">Saves</div><div id="saves" class="num">0</div></div>
+              <div class="stat"><div class="muted">Attempts</div><div id="attempts" class="num">0</div></div>
+              <div class="stat"><div class="muted">Best Streak</div><div id="best" class="num">0</div></div>
+            </div>
+
+            <div id="message" class="message info">Press Left/Right (or use touch) to position the glove. Click New Shot or wait for auto shots.</div>
+
+            <div style="margin-top:10px">
+              <button id="resetBtn" class="btn secondary">Reset Scores</button>
+            </div>
+
+            <div class="footer-note">Keys: ← / → or A / D. Space to pause auto-shots.</div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </div>
+
+<script>
+/* Goalkeeper Reaction Test
+   - Shots come from random x positions across top area and travel downward to goal line.
+   - Player positions glove left/center/right to intercept.
+   - A reaction window (ms) controls how fast you must move.
+   - Auto-shot timer periodically launches shots (can be paused).
+   - Sound is optional (WebAudio) — light beeps for save/miss/shot.
+*/
+
+// DOM
+const pitch = document.getElementById('pitch');
+const glove = document.getElementById('glove');
+const ballTemplate = document.getElementById('ballTemplate');
+const shotLine = document.getElementById('shotLine');
+const leftBtn = document.getElementById('leftBtn');
+const centerBtn = document.getElementById('centerBtn');
+const rightBtn = document.getElementById('rightBtn');
+const touchLeft = document.getElementById('touchLeft');
+const touchRight = document.getElementById('touchRight');
+const reactionSlider = document.getElementById('reactionTime');
+const rtVal = document.getElementById('rtVal');
+const soundToggle = document.getElementById('soundToggle');
+const newShotBtn = document.getElementById('newShot');
+const savesEl = document.getElementById('saves');
+const attemptsEl = document.getElementById('attempts');
+const bestEl = document.getElementById('best');
+const messageEl = document.getElementById('message');
+const resetBtn = document.getElementById('resetBtn');
+
+let pitchRect, gloveWidth;
+let positions = []; // left/center/right pixel centers
+let currentPosition = 1; // 0:left,1:center,2:right
+let reactionWindow = Number(reactionSlider.value);
+rtVal.textContent = reactionWindow;
+
+let saves = 0, attempts = 0, streak = 0;
+let best = Number(localStorage.getItem('gk_best')) || 0;
+bestEl.textContent = best;
+
+let soundEnabled = true;
+let audioCtx = null;
+
+let autoShots = true;
+let autoTimer = null;
+let autoInterval = 1800; // ms between auto shots; decreases with better streak to increase difficulty
+
+// shot state
+let shotActive = false;
+
+// Setup geometry on resize
+function computeLayout(){
+  pitchRect = pitch.getBoundingClientRect();
+  gloveWidth = glove.offsetWidth;
+  // define three target x positions at about 20%, 50%, 80% of pitch width
+  const leftX = pitchRect.left + pitchRect.width * 0.18;
+  const centerX = pitchRect.left + pitchRect.width * 0.5;
+  const rightX = pitchRect.left + pitchRect.width * 0.82;
+  // store centers relative to pitch (pixels from left)
+  positions = [
+    (leftX - pitchRect.left) - (gloveWidth/2),
+    (centerX - pitchRect.left) - (gloveWidth/2),
+    (rightX - pitchRect.left) - (gloveWidth/2)
+  ];
+  // position glove to current
+  setGlovePosition(currentPosition, 0);
+}
+
+// set glove position by index with optional transition duration (ms)
+function setGlovePosition(idx, duration=180){
+  currentPosition = idx;
+  glove.style.transition = `left ${Math.max(60,duration)}ms cubic-bezier(.2,.9,.3,1)`;
+  glove.style.left = `${positions[idx]}px`;
+}
+
+// on load & resize
+window.addEventListener('load', computeLayout);
+window.addEventListener('resize', computeLayout);
+
+// keyboard controls
+document.addEventListener('keydown', (e) => {
+  if (e.code === 'ArrowLeft' || e.key.toLowerCase() === 'a') { setGlovePosition(0); }
+  if (e.code === 'ArrowRight' || e.key.toLowerCase() === 'd') { setGlovePosition(2); }
+  if (e.code === 'Space') {
+    autoShots = !autoShots;
+    message(autoShots ? 'Auto-shots: ON' : 'Auto-shots: PAUSED', 'info');
+    if (autoShots) startAutoShots();
+    else stopAutoShots();
+  }
+});
+
+// touch / button handlers
+leftBtn.addEventListener('click', ()=> setGlovePosition(0));
+centerBtn.addEventListener('click', ()=> setGlovePosition(1));
+rightBtn.addEventListener('click', ()=> setGlovePosition(2));
+touchLeft.addEventListener('touchstart', ()=> setGlovePosition(0));
+touchRight.addEventListener('touchstart', ()=> setGlovePosition(2));
+
+// glove click to cycle
+glove.addEventListener('click', ()=> {
+  setGlovePosition((currentPosition+1)%3);
+});
+
+// slider
+reactionSlider.addEventListener('input', () => {
+  reactionWindow = Number(reactionSlider.value);
+  rtVal.textContent = reactionWindow;
+});
+
+// sound toggle
+soundToggle.addEventListener('click', () => {
+  soundEnabled = !soundEnabled;
+  soundToggle.textContent = soundEnabled ? 'Sound: ON' : 'Sound: OFF';
+  if (soundEnabled && !audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+});
+
+// new shot
+newShotBtn.addEventListener('click', () => {
+  if (!shotActive) launchShot();
+});
+
+// reset
+resetBtn.addEventListener('click', ()=>{
+  if (!confirm('Reset scores and best streak?')) return;
+  saves = 0; attempts = 0; streak = 0; best = 0; localStorage.setItem('gk_best','0');
+  updateStats();
+  message('Scores reset.', 'info');
+});
+
+// shake message helper
+function message(text, cls='info'){
+  messageEl.className = 'message ' + (cls === 'good' ? 'good' : (cls === 'bad' ? 'bad' : 'info'));
+  messageEl.textContent = text;
+}
+
+// simple beep sounds
+function beep(freq=440, duration=0.08, type='sine', volume=0.04){
+  if (!soundEnabled) return;
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  const o = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  o.type = type;
+  o.frequency.value = freq;
+  g.gain.value = volume;
+  o.connect(g); g.connect(audioCtx.destination);
+  o.start();
+  o.stop(audioCtx.currentTime + duration);
+}
+
+// Launch a shot: create ball, animate from top toward goal line
+function launchShot(){
+  if (shotActive) return;
+  shotActive = true;
+  // compute shot params
+  const pitchW = pitch.clientWidth;
+  const startX = Math.random() * (pitchW * 0.84) + pitchW*0.08; // avoid extreme edges
+  const targetX = Math.random() < 0.5 ? (pitchW*0.22 + Math.random()*pitchW*0.1) : (pitchW*0.66 + Math.random()*pitchW*0.1);
+  // sometimes aim center
+  const aimBias = Math.random();
+  const shotX = aimBias < 0.15 ? pitchW*0.5 : (aimBias < 0.5 ? pitchW*0.25 : pitchW*0.75);
+
+  // pick final x near one of three zones to require glove positioning
+  const zonePick = Math.random();
+  const finalX = zonePick < 0.33 ? pitchW*0.22 : (zonePick < 0.66 ? pitchW*0.5 : pitchW*0.78);
+
+  // create ball element
+  const ball = ballTemplate.cloneNode(true);
+  ball.style.display = 'block';
+  ball.style.left = `${startX - 13}px`; // center adjust (ball width ~26)
+  ball.style.top = `12px`;
+  ball.id = 'ball_' + Date.now();
+  pitch.appendChild(ball);
+
+  // show a faint shot line from start to final for clarity
+  shotLine.style.display = 'block';
+  shotLine.style.left = `${startX}px`;
+  const lineWidth = Math.abs(finalX - startX);
+  shotLine.style.width = `${lineWidth}px`;
+  shotLine.style.top = `${40 + 40}px`;
+  shotLine.style.transform = `rotate(${Math.atan2((180), (finalX - startX))}rad)`; // visual tilt (not precise)
+
+  // compute travel duration based on reactionWindow (faster window -> faster shot)
+  // We invert reactionWindow so lower ms => faster shot
+  const base = Math.max(350, reactionWindow);
+  const travelTime = Math.max(350, base * (0.9 - Math.min(0.6, streak * 0.03))); // reduce with streak
+
+  // Keep track of whether player moved glove into interception zone in time
+  const leftZone = finalX - (pitch.clientWidth * 0.09);
+  const rightZone = finalX + (pitch.clientWidth * 0.09);
+
+  // play shot sound
+  beep(880, 0.06, 'sine', 0.03);
+
+  // animate ball with requestAnimationFrame over travelTime ms from top to goal line Y (40px top)
+  const startTime = performance.now();
+  const startTop = 12;
+  const endTop = 40 + 6; // goal line top + small
+  const startLeft = startX;
+  const endLeft = finalX;
+  attempts++;
+  updateStats();
+
+  function animate(now){
+    const t = (now - startTime) / travelTime;
+    const eased = Math.min(1, t);
+    // interpolate position
+    const curX = startLeft + (endLeft - startLeft) * eased;
+    const curY = startTop + (endTop - startTop) * eased + (Math.sin(eased*Math.PI)*20); // small arc for realism
+    ball.style.left = `${curX - 13}px`;
+    ball.style.top = `${curY}px`;
+
+    // check if ball crosses goal line (we check when eased >= 0.9 to evaluate interception)
+    if (eased >= 0.9){
+      // check glove center position relative to finalX
+      const gloveLeft = glove.offsetLeft + glove.offsetWidth/2;
+      // If glove (center) within zone, it's a save
+      const caught = (gloveLeft >= leftZone && gloveLeft <= rightZone);
+      endShot(ball, caught);
+      return;
+    }
+
+    if (eased < 1){
+      requestAnimationFrame(animate);
+    } else {
+      // fallback
+      endShot(ball, false);
+    }
+  }
+
+  requestAnimationFrame(animate);
+
+  // allow early move detection: if glove moves into zone before cross, counts as reacting
+  // but we evaluate only at crossing time above
+
+  // Helper to clean up when finished
+  function endShot(ballEl, caught){
+    // small visual on caught or miss
+    if (caught){
+      saves++;
+      streak++;
+      showSave();
+      beep(660, 0.06, 'square', 0.04);
+      message('Saved! Nice reaction.', 'good');
+      // slightly increase auto speed/difficulty
+      autoInterval = Math.max(650, autoInterval - 40);
+    } else {
+      streak = 0;
+      message('Goal — missed save.', 'bad');
+      beep(240, 0.12, 'sawtooth', 0.06);
+      // slightly slow down if miss
+      autoInterval = Math.min(2400, autoInterval + 80);
+    }
+
+    // update best
+    if (streak > best) { best = streak; localStorage.setItem('gk_best', String(best)); }
+
+    updateStats();
+
+    // short pop animation on glove to indicate catch
+    glove.animate(
+      [{ transform: 'translateY(0)' }, { transform: 'translateY(-12px)' }, { transform: 'translateY(0)' }],
+      { duration: 260, easing: 'cubic-bezier(.2,.9,.3,1)' }
+    );
+
+    // cleanup ball and shotLine
+    setTimeout(()=> {
+      try{ if (ballEl && ballEl.parentNode) ballEl.parentNode.removeChild(ballEl); } catch(e){}
+      shotLine.style.display = 'none';
+      shotActive = false;
+    }, 140);
+
+    // schedule next auto shot if enabled
+    if (autoShots) {
+      stopAutoShots();
+      startAutoShots(); // restart to re-evaluate interval
+    }
+  }
+}
+
+// auto-shots timer
+function startAutoShots(){
+  if (autoTimer) clearInterval(autoTimer);
+  autoTimer = setInterval(() => {
+    if (!shotActive) launchShot();
+  }, Math.max(700, autoInterval));
+}
+function stopAutoShots(){
+  if (autoTimer) { clearInterval(autoTimer); autoTimer = null; }
+}
+
+// update stats UI
+function updateStats(){
+  savesEl.textContent = saves;
+  attemptsEl.textContent = attempts;
+  bestEl.textContent = best;
+}
+
+// visual for save
+function showSave(){
+  // green flash on glove
+  const orig = glove.style.boxShadow;
+  glove.style.boxShadow = '0 10px 28px rgba(10,107,55,0.18)';
+}
+
+// init
+computeLayout();
+updateStats();
+if (autoShots) startAutoShots();
+
+// Recompute positions when layout changes (in case of rotation)
+let resizeTimer = null;
+window.addEventListener('resize', ()=> {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(()=> computeLayout(), 120);
+});
+
+// expose toggle for sound initially set to ON text
+soundToggle.textContent = soundEnabled ? 'Sound: ON' : 'Sound: OFF';
+soundToggle.addEventListener('click', ()=> {
+  soundEnabled = !soundEnabled;
+  soundToggle.textContent = soundEnabled ? 'Sound: ON' : 'Sound: OFF';
+});
+
+// Provide ARIA focus for glove (keyboard)
+glove.addEventListener('keydown', (e)=> {
+  if (e.key === 'ArrowLeft' || e.key.toLowerCase()==='a') setGlovePosition(0);
+  if (e.key === 'ArrowRight' || e.key.toLowerCase()==='d') setGlovePosition(2);
+});
+
+// helper to set glove by index similar to earlier but uses pixel pos
+function setGlovePosition(idx){
+  // ensure layout computed
+  computeLayout();
+  currentPosition = idx;
+  // set left (positions[] are pixels relative inside pitch)
+  if (positions && positions.length === 3){
+    glove.style.left = positions[idx] + 'px';
+  } else {
+    // fallback: divide pitch
+    const w = pitch.clientWidth;
+    const leftPx = idx === 0 ? w*0.12 : (idx===1? w*0.44 : w*0.76);
+    glove.style.left = leftPx + 'px';
+  }
+}
+
+// make computeLayout define positions array (pixels inside pitch)
+function computeLayout(){
+  // pitchRect local to page
+  const pr = pitch.getBoundingClientRect();
+  pitchRect = pr;
+  const insideLeft = 0;
+  const insideWidth = pr.width;
+  gloveWidth = glove.offsetWidth;
+
+  // centers at 18%, 50%, 82% positions
+  positions = [
+    Math.round(insideWidth * 0.18 - gloveWidth/2),
+    Math.round(insideWidth * 0.50 - gloveWidth/2),
+    Math.round(insideWidth * 0.82 - gloveWidth/2)
+  ];
+
+  // apply current position
+  glove.style.left = positions[currentPosition] + 'px';
+}
+
+// Allow dragging glove with pointer for precision
+let dragging = false;
+glove.addEventListener('pointerdown', (e)=>{
+  dragging = true;
+  glove.setPointerCapture(e.pointerId);
+});
+document.addEventListener('pointermove', (e)=>{
+  if (!dragging) return;
+  const pr = pitch.getBoundingClientRect();
+  let x = e.clientX - pr.left - glove.offsetWidth/2;
+  x = Math.max(0, Math.min(pr.width - glove.offsetWidth, x));
+  glove.style.left = x + 'px';
+});
+document.addEventListener('pointerup', ()=>{
+  dragging = false;
+});
+
+// Expose manual launch for testing (bind to button)
+newShotBtn.addEventListener('click', ()=> {
+  if (!shotActive) launchShot();
+});
+
+// Prevent accidental scroll on touch buttons
+touchLeft.addEventListener('touchstart', (e)=> e.preventDefault());
+touchRight.addEventListener('touchstart', (e)=> e.preventDefault());
+
+// small helper to persist best on unload
+window.addEventListener('beforeunload', ()=> {
+  localStorage.setItem('gk_best', String(best));
+});
+</script>
+</body>
+</html>
